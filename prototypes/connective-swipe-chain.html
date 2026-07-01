@@ -34,8 +34,8 @@
         radial-gradient(circle at 50% 105%, rgba(167, 139, 250, .17), transparent 24rem),
         var(--bg);
       color: var(--ink);
-      overscroll-behavior: none;
-      touch-action: none;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
     }
 
     .app {
@@ -139,9 +139,13 @@
         linear-gradient(180deg, rgba(15,23,42,.72), rgba(2,6,23,.62));
       box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.06);
       isolation: isolate;
-      touch-action: none;
+      touch-action: pan-y;
       user-select: none;
     }
+    .arena-card.threading { border-color: rgba(56, 189, 248, .56); }
+    .arena-card.settled { border-color: rgba(226, 232, 240, .36); }
+    .arena-card.success { border-color: rgba(52, 211, 153, .72); box-shadow: var(--shadow), 0 0 0 1px rgba(52,211,153,.25), inset 0 1px 0 rgba(255,255,255,.06); }
+    .arena-card.warning { border-color: rgba(251, 113, 133, .72); }
     .arena-card::before {
       content: "";
       position: absolute;
@@ -298,6 +302,24 @@
     .feedback.good { color: var(--good); }
     .feedback.bad { color: var(--bad); }
 
+    .final-panel {
+      display: none;
+      border-radius: 22px;
+      padding: 12px;
+      background: linear-gradient(135deg, rgba(56,189,248,.14), rgba(251,191,36,.12));
+      border: 1px solid rgba(148, 163, 184, .24);
+      gap: 8px;
+    }
+    .final-panel.show { display: grid; }
+    .final-kicker { color: var(--muted); font-size: 11px; font-weight: 1000; letter-spacing: .12em; text-transform: uppercase; }
+    .final-main { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .final-main strong { font-size: 18px; }
+    .final-main span { font-size: 34px; line-height: 1; font-weight: 1000; letter-spacing: -.06em; }
+    .goal-list { display: grid; gap: 6px; }
+    .goal-row { display: flex; justify-content: space-between; gap: 10px; color: #cbd5e1; font-size: 12px; }
+    .goal-row.hit { color: var(--good); font-weight: 950; }
+    .goal-row code { color: #e2e8f0; font-family: inherit; font-weight: 850; text-align: right; }
+
     details.debug {
       border-radius: 22px;
       padding: 11px 12px;
@@ -361,12 +383,18 @@
         <strong>Threaded chain</strong>
         <div class="buttons">
           <button id="undoBtn">Undo tail</button>
+          <button id="goAgainBtn">Go again</button>
           <button class="primary" id="clearBtn">Clear</button>
         </div>
       </div>
       <div class="chain-list" id="chainList"></div>
       <div class="expression" id="expression">Start on any card. Cross another card to append it.</div>
       <div class="feedback" id="feedback">Try discovering both extremes without slots.</div>
+      <div class="final-panel" id="finalPanel" aria-live="polite">
+        <div class="final-kicker">Released swipe · attempt registered</div>
+        <div class="final-main"><strong id="finalLabel">Final result</strong><span id="finalResult">—</span></div>
+        <div class="goal-list" id="goalList"></div>
+      </div>
     </section>
 
     <details class="debug" open>
@@ -392,6 +420,12 @@
       dawnArrangement: ['m5', 'p1', 'd2', 'p8', 'x3', 'm4'],
     };
 
+    const expressionGoals = [
+      { key: 'dusk', label: '🔵 Dusk', target: 0, ids: ['p1', 'm5', 'x3', 'm4', 'd2', 'p8'] },
+      { key: 'dawn', label: '🟡 Dawn', target: 29, ids: ['m5', 'p1', 'd2', 'p8', 'x3', 'm4'] },
+      { key: 'spark', label: '✨ Spark', target: 6, ids: ['p8', 'd2', 'p1', 'x3', 'm5', 'm4'] },
+    ];
+
     const state = {
       chain: [],
       dragging: false,
@@ -400,6 +434,11 @@
       nearId: null,
       foundDusk: false,
       foundDawn: false,
+      foundSpark: false,
+      attemptEnded: false,
+      attemptResult: null,
+      attemptLabel: 'Final result',
+      attemptKind: 'idle',
       lastMessage: 'Try discovering both extremes without slots.',
     };
 
@@ -420,6 +459,11 @@
     const chainCount = document.getElementById('chainCount');
     const railFill = document.getElementById('railFill');
     const debugState = document.getElementById('debugState');
+    const finalPanel = document.getElementById('finalPanel');
+    const finalLabel = document.getElementById('finalLabel');
+    const finalResult = document.getElementById('finalResult');
+    const goalList = document.getElementById('goalList');
+    const goAgainBtn = document.getElementById('goAgainBtn');
 
     function face(card) {
       return `${card.op}${card.value}`.replace('*', '×');
@@ -518,8 +562,29 @@
 
       feedback.className = 'feedback';
       feedback.textContent = state.lastMessage;
-      if (state.lastMessage.includes('Dusk') || state.lastMessage.includes('Dawn')) feedback.classList.add('good');
+      if (state.lastMessage.includes('Dusk') || state.lastMessage.includes('Dawn') || state.lastMessage.includes('Spark')) feedback.classList.add('good');
       if (state.lastMessage.includes('fraction') || state.lastMessage.includes('negative')) feedback.classList.add('bad');
+    }
+
+    function renderFinalPanel() {
+      const result = state.attemptResult;
+      finalPanel.classList.toggle('show', state.attemptEnded && !!result);
+      goAgainBtn.hidden = !state.attemptEnded && !state.chain.length;
+      goalList.innerHTML = expressionGoals.map(goal => {
+        const hit = state.chain.join(',') === goal.ids.join(',');
+        const expressionText = goal.ids.map((id, index) => {
+          const card = getCard(id);
+          return index === 0 ? String(card.value) : face(card);
+        }).join(' → ');
+        return `<div class="goal-row ${hit ? 'hit' : ''}"><span>${goal.label} = ${goal.target}</span><code>${expressionText}</code></div>`;
+      }).join('');
+      if (!result) {
+        finalLabel.textContent = 'Final result';
+        finalResult.textContent = '—';
+        return;
+      }
+      finalLabel.textContent = state.attemptLabel;
+      finalResult.textContent = result.valid ? String(result.value) : `${Number(result.value.toFixed(2))}*`;
     }
 
     function renderDebug() {
@@ -531,7 +596,10 @@
         chainFaces: state.chain.map(id => face(getCard(id))),
         firstOperatorIgnored: state.chain[0] ? `${face(getCard(state.chain[0]))} starts as ${getCard(state.chain[0]).value}` : null,
         result,
-        found: { dusk: state.foundDusk, dawn: state.foundDawn },
+        found: { dusk: state.foundDusk, dawn: state.foundDawn, spark: state.foundSpark },
+        attemptEnded: state.attemptEnded,
+        attemptKind: state.attemptKind,
+        attemptResult: state.attemptResult,
         pointer: state.pointer,
         previousPointer: state.previousPointer,
         nearId: state.nearId,
@@ -539,30 +607,93 @@
     }
 
     function render() {
-      gestureMode.textContent = state.dragging ? 'threading…' : 'ready';
+      gestureMode.textContent = state.dragging ? 'threading…' : state.attemptEnded ? 'released' : 'ready';
+      arena.classList.toggle('threading', state.dragging);
+      arena.classList.toggle('settled', state.attemptEnded);
+      arena.classList.toggle('success', state.attemptKind === 'success');
+      arena.classList.toggle('warning', state.attemptKind === 'warning');
       renderNodes();
       renderPath();
       renderChain();
       renderScore();
+      renderFinalPanel();
       renderDebug();
+    }
+
+    function matchingGoal() {
+      const chain = state.chain.join(',');
+      return expressionGoals.find(goal => chain === goal.ids.join(','));
     }
 
     function updateAchievements() {
       const result = evaluate(state.chain);
-      if (!result || !result.valid || state.chain.length !== cards.length) return;
-      const chain = state.chain.join(',');
-      if (result.value === target.dusk) {
+      if (!result || !result.valid || state.chain.length !== cards.length) return null;
+      const goal = matchingGoal();
+      if (goal?.key === 'dusk' || result.value === target.dusk) {
         state.foundDusk = true;
-        state.lastMessage = chain === target.duskArrangement.join(',') ? '🔵 Dusk found by threading the exact known path.' : '🔵 Dusk found with a new path.';
-      } else if (result.value === target.dawn) {
+        state.lastMessage = goal ? '🔵 Dusk found by threading the exact known path.' : '🔵 Dusk found with a new path.';
+      } else if (goal?.key === 'dawn' || result.value === target.dawn) {
         state.foundDawn = true;
-        state.lastMessage = chain === target.dawnArrangement.join(',') ? '🟡 Dawn found by threading the exact known path.' : '🟡 Dawn found with a new path.';
+        state.lastMessage = goal ? '🟡 Dawn found by threading the exact known path.' : '🟡 Dawn found with a new path.';
+      } else if (goal?.key === 'spark') {
+        state.foundSpark = true;
+        state.lastMessage = '✨ Spark path found — a readable middle expression.';
       } else {
         state.lastMessage = `Full chain makes ${result.value}. Good path, not an extreme.`;
+      }
+      return goal;
+    }
+
+    function resetAttempt(message = 'Thread cleared. Draw a new constellation path.') {
+      state.chain = [];
+      state.dragging = false;
+      state.pointer = null;
+      state.previousPointer = null;
+      state.nearId = null;
+      state.attemptEnded = false;
+      state.attemptResult = null;
+      state.attemptLabel = 'Final result';
+      state.attemptKind = 'idle';
+      state.lastMessage = message;
+    }
+
+    function finishAttempt() {
+      state.dragging = false;
+      state.pointer = null;
+      state.previousPointer = null;
+      state.nearId = null;
+      state.attemptEnded = true;
+      state.attemptResult = evaluate(state.chain);
+      if (!state.chain.length) {
+        state.attemptEnded = false;
+        state.attemptKind = 'idle';
+        state.lastMessage = 'Tap-hold on a card, then draw across card faces.';
+        return;
+      }
+      const result = state.attemptResult;
+      const goal = updateAchievements();
+      if (!result.valid) {
+        state.attemptKind = 'warning';
+        state.attemptLabel = result.reason === 'fraction' ? 'Final fraction' : 'Final negative';
+        state.lastMessage = result.reason === 'fraction' ? 'Released. This attempt ends as a fraction — go again for a whole number.' : 'Released. This attempt goes negative — go again for a valid path.';
+      } else if (goal) {
+        state.attemptKind = 'success';
+        state.attemptLabel = goal.label;
+      } else if (state.chain.length === cards.length) {
+        state.attemptKind = 'settled';
+        state.attemptLabel = 'Full-chain result';
+      } else {
+        state.attemptKind = 'settled';
+        state.attemptLabel = 'Partial result';
+        state.lastMessage = `Released. Partial chain makes ${result.value}. Read it, then go again or keep editing.`;
       }
     }
 
     function appendCard(id) {
+      if (state.attemptEnded && !state.dragging) resetAttempt('New attempt started.');
+      state.attemptEnded = false;
+      state.attemptResult = null;
+      state.attemptKind = 'idle';
       const existingIndex = state.chain.indexOf(id);
       if (existingIndex !== -1 && existingIndex === state.chain.length - 2) {
         state.chain.pop();
@@ -650,24 +781,35 @@
     }
 
     arena.addEventListener('pointerdown', event => {
+      const point = arenaPoint(event.clientX, event.clientY);
+      const startNear = nearestCard(point, 17.5);
+      if (!startNear) {
+        state.pointer = point;
+        state.nearId = null;
+        state.lastMessage = 'Scroll the page here, or start directly on a card to thread.';
+        render();
+        return;
+      }
+      if (state.attemptEnded) resetAttempt('New attempt started.');
       if (event.isTrusted && arena.setPointerCapture) arena.setPointerCapture(event.pointerId);
       state.dragging = true;
       state.previousPointer = null;
       movePointer(event.clientX, event.clientY);
-      if (!state.nearId) state.lastMessage = 'Drag into a card to start the thread.';
       render();
     });
 
     arena.addEventListener('pointermove', event => {
+      if (!state.dragging) return;
       movePointer(event.clientX, event.clientY);
     });
 
     function endPointer() {
-      state.dragging = false;
-      state.pointer = null;
-      state.previousPointer = null;
-      state.nearId = null;
-      if (!state.chain.length) state.lastMessage = 'Tap-hold and draw across card faces.';
+      if (state.dragging) finishAttempt();
+      else {
+        state.pointer = null;
+        state.previousPointer = null;
+        state.nearId = null;
+      }
       render();
     }
     arena.addEventListener('pointerup', endPointer);
@@ -684,6 +826,9 @@
     document.getElementById('undoBtn').addEventListener('click', () => {
       if (state.chain.length) {
         const removed = state.chain.pop();
+        state.attemptEnded = false;
+        state.attemptResult = null;
+        state.attemptKind = 'idle';
         state.lastMessage = `Removed ${face(getCard(removed))} from the tail.`;
       } else {
         state.lastMessage = 'Nothing to undo yet.';
@@ -691,9 +836,13 @@
       render();
     });
 
+    goAgainBtn.addEventListener('click', () => {
+      resetAttempt('Ready. Start on a card and draw a fresh expression.');
+      render();
+    });
+
     document.getElementById('clearBtn').addEventListener('click', () => {
-      state.chain = [];
-      state.lastMessage = 'Thread cleared. Draw a new constellation path.';
+      resetAttempt('Thread cleared. Draw a new constellation path.');
       render();
     });
 
@@ -701,18 +850,19 @@
       cards,
       state,
       target,
+      expressionGoals,
       evaluate,
-      setChain(ids) {
+      finishAttempt,
+      setChain(ids, finish = false) {
+        resetAttempt('Test chain loaded.');
         state.chain = ids.slice();
-        updateAchievements();
+        if (finish) finishAttempt();
+        else updateAchievements();
         render();
         return evaluate(state.chain);
       },
       clear() {
-        state.chain = [];
-        state.pointer = null;
-        state.previousPointer = null;
-        state.nearId = null;
+        resetAttempt('Thread cleared. Draw a new constellation path.');
         render();
       },
     };
