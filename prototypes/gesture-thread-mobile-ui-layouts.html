@@ -22,24 +22,43 @@
       --card-ink: #06111f;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --chrome: 48px;
+      --chrome-runway: 112px;
+      --app-height: 100svh;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; }
+    html {
+      margin: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: var(--bg);
+    }
     body {
+      margin: 0;
+      width: 100%;
+      min-height: calc(100svh + var(--chrome-runway));
       font-family: ui-rounded, "SF Pro Rounded", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--ink);
-      touch-action: none;
+      touch-action: pan-y;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .chrome-scroll-shell {
+      min-height: calc(var(--app-height) + var(--chrome-runway));
     }
     button { font: inherit; color: inherit; }
 
     .phone-app {
-      position: relative;
+      position: fixed;
+      top: 0;
+      left: 50%;
+      translate: -50% 0;
       width: min(100vw, 430px);
-      height: 100svh;
-      min-height: 480px;
+      height: var(--app-height);
+      min-height: min(480px, var(--app-height));
       margin: 0 auto;
       overflow: hidden;
       isolation: isolate;
@@ -54,8 +73,8 @@
       position: absolute;
       inset: 0;
       display: none;
-      height: 100svh;
-      padding: calc(8px + var(--safe-top)) 10px calc(8px + var(--safe-bottom));
+      height: var(--app-height);
+      padding: calc(8px + var(--safe-top)) 10px calc(62px + var(--safe-bottom));
       grid-template-rows: auto 1fr auto;
       gap: 8px;
     }
@@ -288,7 +307,7 @@
     }
 
     @media (max-height: 620px) {
-      .screen { padding-top: calc(6px + var(--safe-top)); gap: 6px; }
+      .screen { padding-top: calc(6px + var(--safe-top)); padding-bottom: calc(54px + var(--safe-bottom)); gap: 6px; }
       .topbar { min-height: 28px; }
       .eyebrow { display: none; }
       h1 { font-size: 22px; }
@@ -308,6 +327,7 @@
   </style>
 </head>
 <body>
+  <div class="chrome-scroll-shell">
   <main class="phone-app" aria-label="Gesture Thread mobile-only layout prototype">
     <section class="screen cockpit active" data-layout="cockpit" aria-label="Layout A Constellation Cockpit">
       <div class="topbar">
@@ -385,17 +405,27 @@
       <button class="menu-btn" data-target="thumb" type="button">Thumb</button>
     </nav>
   </main>
+  </div>
 
   <script>
     const screens = [...document.querySelectorAll('.screen')];
     const buttons = [...document.querySelectorAll('.menu-btn')];
+
+    function syncViewportHeight() {
+      const vv = window.visualViewport;
+      const height = vv ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`);
+    }
+    syncViewportHeight();
+    window.visualViewport?.addEventListener('resize', syncViewportHeight);
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 80));
     function showLayout(name) {
       screens.forEach(screen => screen.classList.toggle('active', screen.dataset.layout === name));
       buttons.forEach(button => button.classList.toggle('active', button.dataset.target === name));
       document.documentElement.dataset.layout = name;
     }
     buttons.forEach(button => button.addEventListener('click', () => showLayout(button.dataset.target)));
-    window.__gestureThreadLayouts = { showLayout, screens: screens.map(s => s.dataset.layout) };
+    window.__gestureThreadLayouts = { showLayout, syncViewportHeight, screens: screens.map(s => s.dataset.layout) };
   </script>
 </body>
 </html>
