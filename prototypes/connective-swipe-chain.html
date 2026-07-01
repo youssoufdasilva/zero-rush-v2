@@ -223,6 +223,7 @@
       transition: transform .13s ease, box-shadow .13s ease, outline-color .13s ease;
       z-index: 2;
       touch-action: none;
+      pointer-events: auto;
     }
     .node .face { font-weight: 1000; font-size: 26px; letter-spacing: -.06em; }
     .node .caption { position: absolute; bottom: 7px; font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: rgba(15,23,42,.52); font-weight: 950; }
@@ -781,15 +782,15 @@
     }
 
     arena.addEventListener('pointerdown', event => {
-      const point = arenaPoint(event.clientX, event.clientY);
-      const startNear = nearestCard(point, 17.5);
-      if (!startNear) {
-        state.pointer = point;
+      const node = event.target.closest?.('.node');
+      if (!node) {
+        state.pointer = null;
         state.nearId = null;
-        state.lastMessage = 'Scroll the page here, or start directly on a card to thread.';
+        state.lastMessage = 'Page is scrollable here. Start directly on a card to thread.';
         render();
         return;
       }
+      event.preventDefault();
       if (state.attemptEnded) resetAttempt('New attempt started.');
       if (event.isTrusted && arena.setPointerCapture) arena.setPointerCapture(event.pointerId);
       state.dragging = true;
@@ -800,6 +801,7 @@
 
     arena.addEventListener('pointermove', event => {
       if (!state.dragging) return;
+      event.preventDefault();
       movePointer(event.clientX, event.clientY);
     });
 
