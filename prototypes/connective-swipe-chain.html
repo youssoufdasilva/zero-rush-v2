@@ -43,9 +43,9 @@
       margin: 0 auto;
       min-height: 100svh;
       display: grid;
-      grid-template-rows: auto auto 1fr auto;
-      gap: 12px;
-      padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+      grid-template-rows: auto auto auto auto;
+      gap: 10px;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
     }
 
     header { padding: 4px 2px 0; }
@@ -57,13 +57,15 @@
       font-weight: 900;
     }
     h1 {
-      margin: 4px 0 6px;
-      font-size: clamp(28px, 9vw, 40px);
+      margin: 3px 0 5px;
+      font-size: clamp(25px, 8vw, 36px);
       line-height: .9;
       letter-spacing: -.055em;
     }
-    .lede { margin: 0; color: #cbd5e1; font-size: 14px; line-height: 1.35; }
+    .lede { margin: 0; color: #cbd5e1; font-size: 13px; line-height: 1.28; }
     .lede b { color: #fff; }
+    .hero-actions { display: flex; gap: 8px; margin-top: 9px; }
+    .jump-btn { width: 100%; justify-content: center; min-height: 42px; }
 
     .score-strip {
       display: grid;
@@ -79,13 +81,13 @@
     }
     .tile {
       border-radius: 20px;
-      padding: 10px 11px;
+      padding: 8px 9px;
       min-width: 0;
       position: relative;
       overflow: hidden;
     }
     .tile small, .meter-card small { display: block; color: var(--muted); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .09em; }
-    .tile strong { display: block; font-size: 30px; line-height: 1; letter-spacing: -.05em; margin-top: 3px; }
+    .tile strong { display: block; font-size: 26px; line-height: 1; letter-spacing: -.05em; margin-top: 2px; }
     .tile.dusk strong { color: var(--dusk); }
     .tile.dawn strong { color: var(--dawn); }
     .tile.found { border-color: rgba(52, 211, 153, .72); }
@@ -103,9 +105,9 @@
       background: var(--good);
       font-weight: 1000;
     }
-    .meter-card { border-radius: 20px; padding: 10px; display: grid; align-content: center; gap: 8px; }
+    .meter-card { border-radius: 20px; padding: 8px; display: grid; align-content: center; gap: 7px; }
     .result-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    #currentResult { font-size: 25px; font-weight: 1000; letter-spacing: -.05em; }
+    #currentResult { font-size: 23px; font-weight: 1000; letter-spacing: -.05em; }
     .meter {
       height: 12px;
       border-radius: 999px;
@@ -129,7 +131,8 @@
 
     .arena-card {
       position: relative;
-      min-height: min(72svh, 575px);
+      height: clamp(330px, 58svh, 460px);
+      min-height: 330px;
       border: 1px solid rgba(148, 163, 184, .25);
       border-radius: 34px;
       overflow: hidden;
@@ -160,9 +163,9 @@
     }
     .gesture-hint {
       position: absolute;
-      top: 16px;
-      left: 16px;
-      right: 16px;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -175,7 +178,7 @@
       pointer-events: none;
     }
     .pill {
-      padding: 8px 10px;
+      padding: 7px 9px;
       border-radius: 999px;
       background: rgba(15, 23, 42, .65);
       border: 1px solid rgba(148, 163, 184, .25);
@@ -208,10 +211,10 @@
       position: absolute;
       left: var(--x);
       top: var(--y);
-      width: 76px;
-      height: 76px;
+      width: clamp(58px, 17vw, 72px);
+      height: clamp(58px, 17vw, 72px);
       translate: -50% -50%;
-      border-radius: 24px;
+      border-radius: 21px;
       border: 1px solid rgba(15, 23, 42, .12);
       background:
         linear-gradient(145deg, rgba(255,255,255,.96), rgba(203,213,225,.96));
@@ -225,7 +228,7 @@
       touch-action: none;
       pointer-events: auto;
     }
-    .node .face { font-weight: 1000; font-size: 26px; letter-spacing: -.06em; }
+    .node .face { font-weight: 1000; font-size: clamp(21px, 6vw, 25px); letter-spacing: -.06em; }
     .node .caption { position: absolute; bottom: 7px; font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: rgba(15,23,42,.52); font-weight: 950; }
     .node.near { --scale: 1.1; box-shadow: 0 18px 55px rgba(56,189,248,.34), inset 0 1px 0 rgba(255,255,255,.9); }
     .node.selected { --scale: 1.13; outline: 4px solid rgba(56, 189, 248, .72); }
@@ -251,13 +254,13 @@
 
     .scrub-zone {
       position: absolute;
-      left: 18px;
-      right: 18px;
-      bottom: 18px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
       z-index: 4;
       border: 1px solid rgba(148, 163, 184, .23);
       border-radius: 24px;
-      padding: 11px 12px;
+      padding: 9px 10px;
       background: rgba(2, 6, 23, .52);
       backdrop-filter: blur(12px);
       display: grid;
@@ -269,19 +272,19 @@
 
     .chain-card {
       border-radius: 26px;
-      padding: 12px;
+      padding: 10px;
       display: grid;
-      gap: 10px;
+      gap: 8px;
     }
     .chain-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .chain-top strong { font-size: 14px; }
-    .buttons { display: flex; gap: 8px; }
+    .buttons { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
     button {
       border: 1px solid rgba(148, 163, 184, .28);
       border-radius: 999px;
       color: var(--ink);
       background: rgba(30, 41, 59, .88);
-      padding: 9px 12px;
+      padding: 8px 10px;
       font-weight: 950;
       font-family: inherit;
       font-size: 13px;
@@ -293,8 +296,8 @@
       background: rgba(15, 23, 42, .72);
       border: 1px solid rgba(148, 163, 184, .22);
       color: #e2e8f0;
-      padding: 8px 10px;
-      font-size: 13px;
+      padding: 7px 9px;
+      font-size: 12px;
       font-weight: 900;
     }
     .chip.first { color: #06121f; background: #f8fafc; }
@@ -306,7 +309,7 @@
     .final-panel {
       display: none;
       border-radius: 22px;
-      padding: 12px;
+      padding: 10px;
       background: linear-gradient(135deg, rgba(56,189,248,.14), rgba(251,191,36,.12));
       border: 1px solid rgba(148, 163, 184, .24);
       gap: 8px;
@@ -315,7 +318,7 @@
     .final-kicker { color: var(--muted); font-size: 11px; font-weight: 1000; letter-spacing: .12em; text-transform: uppercase; }
     .final-main { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     .final-main strong { font-size: 18px; }
-    .final-main span { font-size: 34px; line-height: 1; font-weight: 1000; letter-spacing: -.06em; }
+    .final-main span { font-size: 30px; line-height: 1; font-weight: 1000; letter-spacing: -.06em; }
     .goal-list { display: grid; gap: 6px; }
     .goal-row { display: flex; justify-content: space-between; gap: 10px; color: #cbd5e1; font-size: 12px; }
     .goal-row.hit { color: var(--good); font-weight: 950; }
@@ -330,10 +333,31 @@
     details.debug summary { cursor: pointer; color: #f8fafc; font-weight: 950; }
     pre { white-space: pre-wrap; margin: 10px 0 0; font-size: 11px; line-height: 1.35; color: #dbeafe; }
 
-    @media (max-height: 760px) {
-      .arena-card { min-height: 470px; }
-      .node { width: 68px; height: 68px; border-radius: 21px; }
-      .node .face { font-size: 23px; }
+    @media (max-height: 700px) {
+      .app { gap: 8px; padding-left: 8px; padding-right: 8px; }
+      header { padding-top: 0; }
+      .eyebrow { font-size: 10px; }
+      h1 { font-size: clamp(23px, 7vw, 31px); margin-bottom: 3px; }
+      .lede { font-size: 12px; }
+      .hero-actions { margin-top: 7px; }
+      .jump-btn { min-height: 38px; }
+      .score-strip { gap: 6px; }
+      .tile small, .meter-card small { font-size: 10px; }
+      .tile strong { font-size: 23px; }
+      #currentResult { font-size: 21px; }
+      .arena-card { height: clamp(300px, 54svh, 390px); min-height: 300px; border-radius: 28px; }
+      .node { width: 58px; height: 58px; border-radius: 18px; }
+      .node .face { font-size: 21px; }
+      .node .caption { display: none; }
+      .scrub-zone { padding: 8px 9px; }
+      .rail { height: 8px; }
+      .chain-card { border-radius: 22px; }
+      details.debug { display: none; }
+    }
+
+    @media (max-height: 600px) {
+      .arena-card { height: 290px; min-height: 290px; }
+      .scrub-zone { display: none; }
     }
   </style>
 </head>
@@ -343,6 +367,9 @@
       <div class="eyebrow">Throwaway prototype · Gesture Thread</div>
       <h1>Draw the expression.</h1>
       <p class="lede">Press a card, then <b>thread through the constellation</b>. The glowing trail is the card order; first operator is ignored.</p>
+      <div class="hero-actions">
+        <button class="primary jump-btn" id="jumpToCardsBtn" type="button">Jump to cards ↓</button>
+      </div>
     </header>
 
     <section class="score-strip" aria-label="Targets and current score">
@@ -398,7 +425,7 @@
       </div>
     </section>
 
-    <details class="debug" open>
+    <details class="debug">
       <summary>Prototype state</summary>
       <pre id="debugState"></pre>
     </details>
@@ -465,6 +492,7 @@
     const finalResult = document.getElementById('finalResult');
     const goalList = document.getElementById('goalList');
     const goAgainBtn = document.getElementById('goAgainBtn');
+    const jumpToCardsBtn = document.getElementById('jumpToCardsBtn');
 
     function face(card) {
       return `${card.op}${card.value}`.replace('*', '×');
@@ -846,6 +874,10 @@
     document.getElementById('clearBtn').addEventListener('click', () => {
       resetAttempt('Thread cleared. Draw a new constellation path.');
       render();
+    });
+
+    jumpToCardsBtn.addEventListener('click', () => {
+      arena.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     window.__zeroRushPrototype = {
