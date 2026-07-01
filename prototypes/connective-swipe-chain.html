@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Zero Rush — Connective Swipe Chain Prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: rgba(15, 23, 42, .76);
+      --panel-2: rgba(30, 41, 59, .84);
+      --ink: #f8fafc;
+      --muted: #93a4ba;
+      --line: rgba(148, 163, 184, .22);
+      --dusk: #38bdf8;
+      --dawn: #fbbf24;
+      --good: #34d399;
+      --bad: #fb7185;
+      --violet: #a78bfa;
+      --card: #f8fafc;
+      --card-ink: #08111f;
+      --shadow: 0 22px 90px rgba(0, 0, 0, .42);
+      --radius: 26px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; overflow-x: hidden; }
+    body {
+      font-family: ui-rounded, "SF Pro Rounded", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 20% -10%, rgba(56, 189, 248, .23), transparent 30rem),
+        radial-gradient(circle at 95% 5%, rgba(251, 191, 36, .16), transparent 26rem),
+        radial-gradient(circle at 50% 105%, rgba(167, 139, 250, .17), transparent 24rem),
+        var(--bg);
+      color: var(--ink);
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    .app {
+      width: min(100%, 480px);
+      margin: 0 auto;
+      min-height: 100svh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 12px;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+    }
+
+    header { padding: 4px 2px 0; }
+    .eyebrow {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      font-weight: 900;
+    }
+    h1 {
+      margin: 4px 0 6px;
+      font-size: clamp(28px, 9vw, 40px);
+      line-height: .9;
+      letter-spacing: -.055em;
+    }
+    .lede { margin: 0; color: #cbd5e1; font-size: 14px; line-height: 1.35; }
+    .lede b { color: #fff; }
+
+    .score-strip {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .tile, .meter-card, .chain-card, .debug {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+      backdrop-filter: blur(18px);
+    }
+    .tile {
+      border-radius: 20px;
+      padding: 10px 11px;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .tile small, .meter-card small { display: block; color: var(--muted); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .09em; }
+    .tile strong { display: block; font-size: 30px; line-height: 1; letter-spacing: -.05em; margin-top: 3px; }
+    .tile.dusk strong { color: var(--dusk); }
+    .tile.dawn strong { color: var(--dawn); }
+    .tile.found { border-color: rgba(52, 211, 153, .72); }
+    .tile.found::after {
+      content: "✓";
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      color: #052e1a;
+      background: var(--good);
+      font-weight: 1000;
+    }
+    .meter-card { border-radius: 20px; padding: 10px; display: grid; align-content: center; gap: 8px; }
+    .result-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    #currentResult { font-size: 25px; font-weight: 1000; letter-spacing: -.05em; }
+    .meter {
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--dusk), #7dd3fc 20%, #e2e8f0 50%, #fde68a 80%, var(--dawn));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+      position: relative;
+    }
+    .pin {
+      position: absolute;
+      top: 50%;
+      left: var(--pos, 0%);
+      translate: -50% -50%;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #fff;
+      box-shadow: 0 5px 18px rgba(0,0,0,.45);
+      transition: left .18s ease;
+    }
+
+    .arena-card {
+      position: relative;
+      min-height: min(72svh, 575px);
+      border: 1px solid rgba(148, 163, 184, .25);
+      border-radius: 34px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(56,189,248,.16), transparent 15rem),
+        radial-gradient(circle at 50% 70%, rgba(251,191,36,.12), transparent 17rem),
+        linear-gradient(180deg, rgba(15,23,42,.72), rgba(2,6,23,.62));
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.06);
+      isolation: isolate;
+      touch-action: none;
+      user-select: none;
+    }
+    .arena-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(226,232,240,.55) 1px, transparent 1.4px),
+        radial-gradient(circle, rgba(251,191,36,.35) 1px, transparent 1.5px);
+      background-size: 54px 54px, 83px 83px;
+      background-position: 8px 4px, 27px 31px;
+      opacity: .22;
+      z-index: -1;
+    }
+    .gesture-hint {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #dbeafe;
+      font-size: 12px;
+      font-weight: 850;
+      letter-spacing: -.01em;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .pill {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, .65);
+      border: 1px solid rgba(148, 163, 184, .25);
+    }
+    .canvas-layer, .fx-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .chain-line {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 13;
+      filter: drop-shadow(0 0 10px rgba(56,189,248,.34));
+    }
+    .ghost-line {
+      fill: none;
+      stroke: rgba(226, 232, 240, .45);
+      stroke-linecap: round;
+      stroke-width: 4;
+      stroke-dasharray: 7 9;
+    }
+    .bead { filter: drop-shadow(0 5px 10px rgba(0,0,0,.4)); }
+    .node {
+      --x: 50%; --y: 50%;
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: 76px;
+      height: 76px;
+      translate: -50% -50%;
+      border-radius: 24px;
+      border: 1px solid rgba(15, 23, 42, .12);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.96), rgba(203,213,225,.96));
+      color: var(--card-ink);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 16px 42px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.75);
+      transform: rotate(var(--tilt, 0deg)) scale(var(--scale, 1));
+      transition: transform .13s ease, box-shadow .13s ease, outline-color .13s ease;
+      z-index: 2;
+      touch-action: none;
+    }
+    .node .face { font-weight: 1000; font-size: 26px; letter-spacing: -.06em; }
+    .node .caption { position: absolute; bottom: 7px; font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: rgba(15,23,42,.52); font-weight: 950; }
+    .node.near { --scale: 1.1; box-shadow: 0 18px 55px rgba(56,189,248,.34), inset 0 1px 0 rgba(255,255,255,.9); }
+    .node.selected { --scale: 1.13; outline: 4px solid rgba(56, 189, 248, .72); }
+    .node.selected.last { outline-color: rgba(251, 191, 36, .86); box-shadow: 0 18px 56px rgba(251,191,36,.25), inset 0 1px 0 rgba(255,255,255,.9); }
+    .node.used-pulse { animation: used .28s ease; }
+    @keyframes used { 0%,100% { filter: none; } 40% { filter: saturate(1.8) brightness(1.25); transform: rotate(var(--tilt, 0deg)) scale(1.2); } }
+    .order-badge {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      width: 27px;
+      height: 27px;
+      border-radius: 999px;
+      display: none;
+      place-items: center;
+      color: #07111f;
+      background: linear-gradient(135deg, var(--dusk), var(--dawn));
+      font-size: 13px;
+      font-weight: 1000;
+      box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    }
+    .node.selected .order-badge { display: grid; }
+
+    .scrub-zone {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      z-index: 4;
+      border: 1px solid rgba(148, 163, 184, .23);
+      border-radius: 24px;
+      padding: 11px 12px;
+      background: rgba(2, 6, 23, .52);
+      backdrop-filter: blur(12px);
+      display: grid;
+      gap: 8px;
+    }
+    .scrub-title { display: flex; justify-content: space-between; color: #dbeafe; font-size: 12px; font-weight: 900; }
+    .rail { height: 10px; border-radius: 999px; background: rgba(148,163,184,.24); overflow: hidden; }
+    .rail-fill { height: 100%; width: var(--fill, 0%); background: linear-gradient(90deg, var(--dusk), var(--dawn)); border-radius: inherit; transition: width .17s ease; }
+
+    .chain-card {
+      border-radius: 26px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .chain-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .chain-top strong { font-size: 14px; }
+    .buttons { display: flex; gap: 8px; }
+    button {
+      border: 1px solid rgba(148, 163, 184, .28);
+      border-radius: 999px;
+      color: var(--ink);
+      background: rgba(30, 41, 59, .88);
+      padding: 9px 12px;
+      font-weight: 950;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    button.primary { color: #07111f; background: linear-gradient(135deg, var(--dusk), var(--dawn)); border: 0; }
+    .chain-list { display: flex; flex-wrap: wrap; gap: 7px; min-height: 35px; align-items: center; }
+    .chip {
+      border-radius: 999px;
+      background: rgba(15, 23, 42, .72);
+      border: 1px solid rgba(148, 163, 184, .22);
+      color: #e2e8f0;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .chip.first { color: #06121f; background: #f8fafc; }
+    .expression { color: #cbd5e1; line-height: 1.35; font-size: 13px; min-height: 20px; }
+    .feedback { min-height: 22px; font-size: 13px; font-weight: 950; color: var(--muted); }
+    .feedback.good { color: var(--good); }
+    .feedback.bad { color: var(--bad); }
+
+    details.debug {
+      border-radius: 22px;
+      padding: 11px 12px;
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+    details.debug summary { cursor: pointer; color: #f8fafc; font-weight: 950; }
+    pre { white-space: pre-wrap; margin: 10px 0 0; font-size: 11px; line-height: 1.35; color: #dbeafe; }
+
+    @media (max-height: 760px) {
+      .arena-card { min-height: 470px; }
+      .node { width: 68px; height: 68px; border-radius: 21px; }
+      .node .face { font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="eyebrow">Throwaway prototype · Gesture Thread</div>
+      <h1>Draw the expression.</h1>
+      <p class="lede">Press a card, then <b>thread through the constellation</b>. The glowing trail is the card order; first operator is ignored.</p>
+    </header>
+
+    <section class="score-strip" aria-label="Targets and current score">
+      <div class="tile dusk" id="duskTile"><small>🔵 Dusk</small><strong>0</strong></div>
+      <div class="meter-card">
+        <div class="result-row"><small>Current</small><span id="currentResult">—</span></div>
+        <div class="meter" aria-hidden="true"><div class="pin" id="meterPin"></div></div>
+      </div>
+      <div class="tile dawn" id="dawnTile"><small>🟡 Dawn</small><strong>29</strong></div>
+    </section>
+
+    <section class="arena-card" id="arena" aria-label="Swipe-to-connect card arena">
+      <div class="gesture-hint">
+        <span class="pill">one-thumb drag</span>
+        <span class="pill" id="gestureMode">ready</span>
+      </div>
+      <svg class="canvas-layer" id="svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="trailGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="50%" stop-color="#a78bfa" />
+            <stop offset="100%" stop-color="#fbbf24" />
+          </linearGradient>
+        </defs>
+        <path id="chainPathGlow" class="chain-line" stroke="rgba(56,189,248,.16)" stroke-width="22"></path>
+        <path id="chainPath" class="chain-line" stroke="url(#trailGradient)"></path>
+        <path id="ghostPath" class="ghost-line"></path>
+        <g id="beads"></g>
+      </svg>
+      <div class="fx-layer" id="nodes"></div>
+      <div class="scrub-zone">
+        <div class="scrub-title"><span>Chain charge</span><span id="chainCount">0 / 6</span></div>
+        <div class="rail"><div class="rail-fill" id="railFill"></div></div>
+      </div>
+    </section>
+
+    <section class="chain-card">
+      <div class="chain-top">
+        <strong>Threaded chain</strong>
+        <div class="buttons">
+          <button id="undoBtn">Undo tail</button>
+          <button class="primary" id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <div class="chain-list" id="chainList"></div>
+      <div class="expression" id="expression">Start on any card. Cross another card to append it.</div>
+      <div class="feedback" id="feedback">Try discovering both extremes without slots.</div>
+    </section>
+
+    <details class="debug" open>
+      <summary>Prototype state</summary>
+      <pre id="debugState"></pre>
+    </details>
+  </main>
+
+  <script>
+    const cards = [
+      { id: 'p1', op: '+', value: 1, x: 50, y: 18, tilt: -5 },
+      { id: 'x3', op: '*', value: 3, x: 78, y: 33, tilt: 7 },
+      { id: 'p8', op: '+', value: 8, x: 74, y: 62, tilt: -4 },
+      { id: 'm4', op: '-', value: 4, x: 50, y: 78, tilt: 5 },
+      { id: 'd2', op: '÷', value: 2, x: 22, y: 62, tilt: -7 },
+      { id: 'm5', op: '-', value: 5, x: 24, y: 33, tilt: 4 },
+    ];
+
+    const target = {
+      dusk: 0,
+      dawn: 29,
+      duskArrangement: ['p1', 'm5', 'x3', 'm4', 'd2', 'p8'],
+      dawnArrangement: ['m5', 'p1', 'd2', 'p8', 'x3', 'm4'],
+    };
+
+    const state = {
+      chain: [],
+      dragging: false,
+      pointer: null,
+      previousPointer: null,
+      nearId: null,
+      foundDusk: false,
+      foundDawn: false,
+      lastMessage: 'Try discovering both extremes without slots.',
+    };
+
+    const arena = document.getElementById('arena');
+    const nodesLayer = document.getElementById('nodes');
+    const chainPath = document.getElementById('chainPath');
+    const chainPathGlow = document.getElementById('chainPathGlow');
+    const ghostPath = document.getElementById('ghostPath');
+    const beads = document.getElementById('beads');
+    const chainList = document.getElementById('chainList');
+    const expression = document.getElementById('expression');
+    const feedback = document.getElementById('feedback');
+    const currentResult = document.getElementById('currentResult');
+    const meterPin = document.getElementById('meterPin');
+    const duskTile = document.getElementById('duskTile');
+    const dawnTile = document.getElementById('dawnTile');
+    const gestureMode = document.getElementById('gestureMode');
+    const chainCount = document.getElementById('chainCount');
+    const railFill = document.getElementById('railFill');
+    const debugState = document.getElementById('debugState');
+
+    function face(card) {
+      return `${card.op}${card.value}`.replace('*', '×');
+    }
+
+    function getCard(id) {
+      return cards.find(card => card.id === id);
+    }
+
+    function evaluate(ids) {
+      if (!ids.length) return null;
+      let result = getCard(ids[0]).value;
+      for (let i = 1; i < ids.length; i += 1) {
+        const card = getCard(ids[i]);
+        if (card.op === '+') result += card.value;
+        if (card.op === '-') result -= card.value;
+        if (card.op === '*') result *= card.value;
+        if (card.op === '÷') {
+          if (result % card.value !== 0) return { value: result / card.value, valid: false, reason: 'fraction' };
+          result /= card.value;
+        }
+      }
+      return { value: result, valid: Number.isInteger(result) && result >= 0, reason: Number.isInteger(result) && result >= 0 ? 'valid' : 'not-positive-whole' };
+    }
+
+    function calculatePath(includePointer = false) {
+      const pts = state.chain.map(id => {
+        const card = getCard(id);
+        return `${card.x} ${card.y}`;
+      });
+      if (includePointer && state.pointer && state.chain.length) {
+        pts.push(`${state.pointer.x} ${state.pointer.y}`);
+      }
+      if (!pts.length) return '';
+      return `M ${pts.join(' L ')}`;
+    }
+
+    function renderNodes() {
+      nodesLayer.innerHTML = cards.map(card => {
+        const order = state.chain.indexOf(card.id);
+        const selected = order !== -1;
+        const last = state.chain[state.chain.length - 1] === card.id;
+        const near = state.nearId === card.id && !selected;
+        return `<div class="node ${selected ? 'selected' : ''} ${last ? 'last' : ''} ${near ? 'near' : ''}" data-id="${card.id}" style="--x:${card.x}%;--y:${card.y}%;--tilt:${card.tilt}deg">
+          <div class="order-badge">${selected ? order + 1 : ''}</div>
+          <div class="face">${face(card)}</div>
+          <div class="caption">${selected && order === 0 ? 'start' : selected ? 'linked' : 'card'}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderPath() {
+      const path = calculatePath(false);
+      chainPath.setAttribute('d', path);
+      chainPathGlow.setAttribute('d', path);
+      ghostPath.setAttribute('d', calculatePath(true));
+      beads.innerHTML = state.chain.map((id, index) => {
+        const card = getCard(id);
+        const fill = index === 0 ? '#38bdf8' : index === state.chain.length - 1 ? '#fbbf24' : '#e2e8f0';
+        return `<g class="bead"><circle cx="${card.x}" cy="${card.y}" r="3.3" fill="${fill}"/><text x="${card.x}" y="${card.y + .9}" text-anchor="middle" font-size="4" font-weight="900" fill="#07111f">${index + 1}</text></g>`;
+      }).join('');
+    }
+
+    function renderChain() {
+      if (!state.chain.length) {
+        chainList.innerHTML = '<span class="chip">no thread yet</span>';
+        expression.textContent = 'Start on any card. Cross another card to append it.';
+        return;
+      }
+      chainList.innerHTML = state.chain.map((id, index) => {
+        const card = getCard(id);
+        return `<span class="chip ${index === 0 ? 'first' : ''}">${index + 1}. ${index === 0 ? card.value + ' start' : face(card)}</span>`;
+      }).join('');
+      const parts = state.chain.map((id, index) => {
+        const card = getCard(id);
+        return index === 0 ? `${card.value} (start; ${card.op} ignored)` : face(card);
+      });
+      expression.textContent = parts.join('  →  ');
+    }
+
+    function renderScore() {
+      const result = evaluate(state.chain);
+      if (!result) {
+        currentResult.textContent = '—';
+        meterPin.style.setProperty('--pos', '0%');
+      } else {
+        currentResult.textContent = result.valid ? String(result.value) : `${Number(result.value.toFixed(2))}*`;
+        const clamped = Math.max(0, Math.min(29, result.value));
+        meterPin.style.setProperty('--pos', `${(clamped / 29) * 100}%`);
+      }
+
+      duskTile.classList.toggle('found', state.foundDusk);
+      dawnTile.classList.toggle('found', state.foundDawn);
+      chainCount.textContent = `${state.chain.length} / ${cards.length}`;
+      railFill.style.setProperty('--fill', `${(state.chain.length / cards.length) * 100}%`);
+
+      feedback.className = 'feedback';
+      feedback.textContent = state.lastMessage;
+      if (state.lastMessage.includes('Dusk') || state.lastMessage.includes('Dawn')) feedback.classList.add('good');
+      if (state.lastMessage.includes('fraction') || state.lastMessage.includes('negative')) feedback.classList.add('bad');
+    }
+
+    function renderDebug() {
+      const result = evaluate(state.chain);
+      debugState.textContent = JSON.stringify({
+        prototype: 'connective-swipe-chain.html',
+        interactionModel: 'pointer drag across constellation nodes; chain order is expression',
+        chainIds: state.chain,
+        chainFaces: state.chain.map(id => face(getCard(id))),
+        firstOperatorIgnored: state.chain[0] ? `${face(getCard(state.chain[0]))} starts as ${getCard(state.chain[0]).value}` : null,
+        result,
+        found: { dusk: state.foundDusk, dawn: state.foundDawn },
+        pointer: state.pointer,
+        previousPointer: state.previousPointer,
+        nearId: state.nearId,
+      }, null, 2);
+    }
+
+    function render() {
+      gestureMode.textContent = state.dragging ? 'threading…' : 'ready';
+      renderNodes();
+      renderPath();
+      renderChain();
+      renderScore();
+      renderDebug();
+    }
+
+    function updateAchievements() {
+      const result = evaluate(state.chain);
+      if (!result || !result.valid || state.chain.length !== cards.length) return;
+      const chain = state.chain.join(',');
+      if (result.value === target.dusk) {
+        state.foundDusk = true;
+        state.lastMessage = chain === target.duskArrangement.join(',') ? '🔵 Dusk found by threading the exact known path.' : '🔵 Dusk found with a new path.';
+      } else if (result.value === target.dawn) {
+        state.foundDawn = true;
+        state.lastMessage = chain === target.dawnArrangement.join(',') ? '🟡 Dawn found by threading the exact known path.' : '🟡 Dawn found with a new path.';
+      } else {
+        state.lastMessage = `Full chain makes ${result.value}. Good path, not an extreme.`;
+      }
+    }
+
+    function appendCard(id) {
+      const existingIndex = state.chain.indexOf(id);
+      if (existingIndex !== -1 && existingIndex === state.chain.length - 2) {
+        state.chain.pop();
+        state.lastMessage = 'Scrubbed backward one bead.';
+        return;
+      }
+      if (existingIndex !== -1) {
+        const el = nodesLayer.querySelector(`[data-id="${id}"]`);
+        if (el) {
+          el.classList.remove('used-pulse');
+          void el.offsetWidth;
+          el.classList.add('used-pulse');
+        }
+        state.lastMessage = 'Already in the thread — cross the previous bead to backtrack.';
+        return;
+      }
+      state.chain.push(id);
+      const result = evaluate(state.chain);
+      if (state.chain.length === 1) {
+        state.lastMessage = `${face(getCard(id))} anchors the expression; operator ignored.`;
+      } else if (result && !result.valid) {
+        state.lastMessage = result.reason === 'fraction' ? 'This thread currently makes a fraction.' : 'This thread currently goes negative.';
+      } else if (state.chain.length === cards.length) {
+        updateAchievements();
+      } else {
+        state.lastMessage = `Threaded ${face(getCard(id))}. Keep drawing.`;
+      }
+    }
+
+    function arenaPoint(clientX, clientY) {
+      const rect = arena.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * 100,
+        y: ((clientY - rect.top) / rect.height) * 100,
+      };
+    }
+
+    function nearestCard(point, threshold = 11.5) {
+      let best = null;
+      for (const card of cards) {
+        const dx = card.x - point.x;
+        const dy = (card.y - point.y) * 1.12;
+        const dist = Math.hypot(dx, dy);
+        if (dist < threshold && (!best || dist < best.dist)) best = { id: card.id, dist };
+      }
+      return best;
+    }
+
+    function distanceToSegment(point, start, end) {
+      const vx = end.x - start.x;
+      const vy = (end.y - start.y) * 1.12;
+      const wx = point.x - start.x;
+      const wy = (point.y - start.y) * 1.12;
+      const lengthSq = vx * vx + vy * vy;
+      const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, (wx * vx + wy * vy) / lengthSq));
+      const projection = { x: start.x + t * (end.x - start.x), y: start.y + t * (end.y - start.y) };
+      const dx = point.x - projection.x;
+      const dy = (point.y - projection.y) * 1.12;
+      return { distance: Math.hypot(dx, dy), t };
+    }
+
+    function crossedCards(start, end, threshold = 8.5) {
+      if (!start || !end) return [];
+      return cards
+        .filter(card => !state.chain.includes(card.id))
+        .map(card => ({ card, hit: distanceToSegment(card, start, end) }))
+        .filter(item => item.hit.distance < threshold)
+        .sort((a, b) => a.hit.t - b.hit.t)
+        .map(item => item.card.id);
+    }
+
+    function movePointer(clientX, clientY) {
+      const point = arenaPoint(clientX, clientY);
+      const previous = state.pointer;
+      state.pointer = point;
+      const near = nearestCard(point, state.dragging ? 15.5 : 17.5);
+      state.nearId = near ? near.id : null;
+      if (state.dragging) {
+        const ids = previous ? crossedCards(previous, point) : [];
+        if (near) ids.push(near.id);
+        [...new Set(ids)].forEach(appendCard);
+      }
+      state.previousPointer = previous;
+      render();
+    }
+
+    arena.addEventListener('pointerdown', event => {
+      if (event.isTrusted && arena.setPointerCapture) arena.setPointerCapture(event.pointerId);
+      state.dragging = true;
+      state.previousPointer = null;
+      movePointer(event.clientX, event.clientY);
+      if (!state.nearId) state.lastMessage = 'Drag into a card to start the thread.';
+      render();
+    });
+
+    arena.addEventListener('pointermove', event => {
+      movePointer(event.clientX, event.clientY);
+    });
+
+    function endPointer() {
+      state.dragging = false;
+      state.pointer = null;
+      state.previousPointer = null;
+      state.nearId = null;
+      if (!state.chain.length) state.lastMessage = 'Tap-hold and draw across card faces.';
+      render();
+    }
+    arena.addEventListener('pointerup', endPointer);
+    arena.addEventListener('pointercancel', endPointer);
+    arena.addEventListener('pointerleave', () => {
+      if (!state.dragging) {
+        state.pointer = null;
+        state.previousPointer = null;
+        state.nearId = null;
+        render();
+      }
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (state.chain.length) {
+        const removed = state.chain.pop();
+        state.lastMessage = `Removed ${face(getCard(removed))} from the tail.`;
+      } else {
+        state.lastMessage = 'Nothing to undo yet.';
+      }
+      render();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      state.chain = [];
+      state.lastMessage = 'Thread cleared. Draw a new constellation path.';
+      render();
+    });
+
+    window.__zeroRushPrototype = {
+      cards,
+      state,
+      target,
+      evaluate,
+      setChain(ids) {
+        state.chain = ids.slice();
+        updateAchievements();
+        render();
+        return evaluate(state.chain);
+      },
+      clear() {
+        state.chain = [];
+        state.pointer = null;
+        state.previousPointer = null;
+        state.nearId = null;
+        render();
+      },
+    };
+
+    render();
+  </script>
+</body>
+</html>
