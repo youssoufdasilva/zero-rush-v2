@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Zero Rush — Gesture Thread Mobile UI Layouts</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050b16;
+      --ink: #f8fafc;
+      --muted: #8fa2bb;
+      --panel: rgba(15, 23, 42, .72);
+      --panel-strong: rgba(15, 23, 42, .9);
+      --line: rgba(148, 163, 184, .22);
+      --dusk: #38bdf8;
+      --dawn: #fbbf24;
+      --good: #34d399;
+      --violet: #a78bfa;
+      --bad: #fb7185;
+      --card: #f8fafc;
+      --card-ink: #06111f;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --chrome-runway: 112px;
+      --app-height: 100svh;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html {
+      margin: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: calc(100svh + var(--chrome-runway));
+      font-family: ui-rounded, "SF Pro Rounded", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      touch-action: pan-y;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .chrome-scroll-shell {
+      min-height: calc(var(--app-height) + var(--chrome-runway));
+    }
+    button { font: inherit; color: inherit; }
+
+    .phone-app {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      translate: -50% 0;
+      width: min(100vw, 430px);
+      height: var(--app-height);
+      min-height: min(480px, var(--app-height));
+      margin: 0 auto;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(56, 189, 248, .22), transparent 34svh),
+        radial-gradient(circle at 90% 20%, rgba(251, 191, 36, .15), transparent 32svh),
+        radial-gradient(circle at 50% 105%, rgba(167, 139, 250, .18), transparent 28svh),
+        linear-gradient(180deg, #081426 0%, #050b16 100%);
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      height: var(--app-height);
+      padding: calc(8px + var(--safe-top)) 10px calc(62px + var(--safe-bottom));
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+    }
+    .screen.active { display: grid; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 34px;
+      z-index: 5;
+    }
+    .brand { min-width: 0; }
+    .eyebrow { color: var(--muted); font-size: 9px; font-weight: 1000; letter-spacing: .16em; text-transform: uppercase; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(21px, 7vw, 30px); line-height: .9; letter-spacing: -.06em; }
+    .micro { color: #cbd5e1; font-size: 11px; font-weight: 800; line-height: 1.2; }
+    .timer {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      min-width: 48px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(2, 6, 23, .5);
+      color: #dbeafe;
+      font-weight: 1000;
+      font-size: 12px;
+    }
+
+    .floating-menu {
+      position: absolute;
+      left: 50%;
+      bottom: calc(10px + var(--safe-bottom));
+      translate: -50% 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: min(calc(100% - 18px), 390px);
+      padding: 5px;
+      gap: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(226, 232, 240, .22);
+      background: rgba(2, 6, 23, .78);
+      box-shadow: 0 20px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+      backdrop-filter: blur(18px);
+    }
+    .menu-btn {
+      border: 0;
+      border-radius: 999px;
+      min-height: 36px;
+      padding: 0 8px;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 1000;
+    }
+    .menu-btn.active {
+      color: #06111f;
+      background: linear-gradient(135deg, var(--dusk), var(--dawn));
+      box-shadow: 0 10px 28px rgba(56, 189, 248, .18);
+    }
+
+    .pill-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, .22);
+      background: rgba(15, 23, 42, .62);
+      color: #dbeafe;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+    .pill.dusk { color: var(--dusk); }
+    .pill.dawn { color: var(--dawn); }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--panel);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 20px 60px rgba(0,0,0,.28);
+      backdrop-filter: blur(16px);
+    }
+
+    .card-node {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--card-size, 58px);
+      height: var(--card-size, 58px);
+      translate: -50% -50%;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(203,213,225,.97));
+      color: var(--card-ink);
+      font-size: calc(var(--card-size, 58px) * .34);
+      font-weight: 1000;
+      letter-spacing: -.07em;
+      box-shadow: 0 16px 38px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.8);
+      transform: rotate(var(--tilt, 0deg));
+    }
+    .card-node.selected { outline: 3px solid rgba(56, 189, 248, .82); }
+    .card-node.last { outline-color: rgba(251, 191, 36, .9); }
+    .card-node::after {
+      content: attr(data-order);
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      width: 21px;
+      height: 21px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--dusk), var(--dawn));
+      color: #06111f;
+      font-size: 11px;
+      font-weight: 1000;
+      box-shadow: 0 8px 18px rgba(0,0,0,.35);
+    }
+    .card-node:not(.selected)::after { display: none; }
+    svg.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .trail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .trail .glow { stroke: rgba(56,189,248,.18); stroke-width: 18; filter: blur(1px); }
+    .trail .main { stroke: url(#grad); stroke-width: 8; }
+    .trail .ghost { stroke: rgba(226,232,240,.38); stroke-width: 3; stroke-dasharray: 6 8; }
+
+    /* Layout A: Constellation Cockpit */
+    .cockpit .playfield {
+      position: relative;
+      overflow: hidden;
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(56,189,248,.17), transparent 38%),
+        radial-gradient(circle at 65% 75%, rgba(251,191,36,.12), transparent 36%),
+        rgba(15,23,42,.55);
+    }
+    .cockpit .hud-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    .cockpit .hud-tile { padding: 8px; border-radius: 18px; min-width: 0; }
+    .cockpit .hud-tile small { color: var(--muted); font-size: 9px; font-weight: 1000; text-transform: uppercase; letter-spacing: .09em; }
+    .cockpit .hud-tile strong { display: block; font-size: 24px; line-height: 1; letter-spacing: -.05em; }
+    .cockpit .bottom-dock { display: grid; gap: 7px; padding: 10px; margin-bottom: 48px; }
+    .expression { color: #dbeafe; font-size: 12px; line-height: 1.25; font-weight: 850; }
+    .result-line { display: flex; align-items: end; justify-content: space-between; gap: 10px; }
+    .result-line strong { font-size: 38px; line-height: .9; letter-spacing: -.07em; }
+    .result-line span { color: var(--muted); font-size: 11px; font-weight: 900; }
+
+    /* Layout B: Split Dial */
+    .dial {
+      background:
+        radial-gradient(circle at 50% 22%, rgba(251,191,36,.16), transparent 30%),
+        radial-gradient(circle at 50% 84%, rgba(56,189,248,.16), transparent 34%),
+        #050b16;
+    }
+    .dial .dial-stage {
+      display: grid;
+      grid-template-rows: 31% 1fr 26%;
+      gap: 8px;
+      min-height: 0;
+      margin-bottom: 48px;
+    }
+    .target-orbit { position: relative; overflow: hidden; display: grid; place-items: center; }
+    .target-orbit::before {
+      content: "";
+      position: absolute;
+      width: min(72vw, 270px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 13px solid rgba(148,163,184,.12);
+      border-left-color: rgba(56,189,248,.9);
+      border-right-color: rgba(251,191,36,.9);
+      rotate: -18deg;
+    }
+    .target-orbit .score { position: relative; text-align: center; }
+    .target-orbit .score b { display: block; font-size: 42px; letter-spacing: -.08em; }
+    .lane { position: relative; overflow: hidden; border-radius: 28px; background: rgba(15,23,42,.45); }
+    .lane::before { content: ""; position: absolute; left: 50%; top: 8%; bottom: 8%; width: 2px; background: linear-gradient(var(--dusk), var(--dawn)); opacity: .35; }
+    .dial .card-node { --card-size: 52px; }
+    .dial .summary { padding: 10px; display: grid; gap: 7px; }
+
+    /* Layout C: Thumb Reach */
+    .thumb {
+      background:
+        linear-gradient(180deg, rgba(56,189,248,.12), transparent 34%),
+        radial-gradient(circle at 50% 88%, rgba(251,191,36,.18), transparent 45%),
+        #050b16;
+    }
+    .thumb .thumb-stage {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 8px;
+      min-height: 0;
+      margin-bottom: 48px;
+    }
+    .thumb-result { padding: 10px; display: grid; gap: 7px; }
+    .thumb-result .big { display: flex; justify-content: space-between; align-items: baseline; }
+    .thumb-result .big strong { font-size: 48px; line-height: .85; letter-spacing: -.08em; }
+    .thumb-pad { position: relative; overflow: hidden; border-radius: 34px; background: rgba(15,23,42,.48); }
+    .thumb-pad::after {
+      content: "thumb zone";
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      translate: -50% 0;
+      color: rgba(226,232,240,.5);
+      font-size: 10px;
+      font-weight: 1000;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .thumb .card-node { --card-size: 60px; }
+
+    .layout-note {
+      position: absolute;
+      right: 10px;
+      top: calc(49px + var(--safe-top));
+      z-index: 6;
+      max-width: 150px;
+      padding: 7px 8px;
+      border-radius: 16px;
+      border: 1px solid rgba(148,163,184,.2);
+      background: rgba(2,6,23,.58);
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 850;
+      line-height: 1.18;
+      backdrop-filter: blur(10px);
+    }
+
+    @media (max-height: 620px) {
+      .screen { padding-top: calc(6px + var(--safe-top)); padding-bottom: calc(54px + var(--safe-bottom)); gap: 6px; }
+      .topbar { min-height: 28px; }
+      .eyebrow { display: none; }
+      h1 { font-size: 22px; }
+      .micro, .layout-note { display: none; }
+      .timer { height: 30px; min-width: 44px; }
+      .cockpit .hud-strip { gap: 5px; }
+      .cockpit .hud-tile { padding: 6px; border-radius: 15px; }
+      .cockpit .hud-tile strong { font-size: 20px; }
+      .result-line strong { font-size: 31px; }
+      .thumb-result .big strong { font-size: 39px; }
+      .card-node { --card-size: 52px; }
+      .dial .card-node { --card-size: 47px; }
+      .thumb .card-node { --card-size: 53px; }
+      .floating-menu { bottom: calc(6px + var(--safe-bottom)); }
+      .menu-btn { min-height: 32px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chrome-scroll-shell">
+  <main class="phone-app" aria-label="Gesture Thread mobile-only layout prototype">
+    <section class="screen cockpit active" data-layout="cockpit" aria-label="Layout A Constellation Cockpit">
+      <div class="topbar">
+        <div class="brand"><div class="eyebrow">Gesture Thread · A</div><h1>Constellation Cockpit</h1></div>
+        <div class="timer">1:42</div>
+      </div>
+      <div class="playfield panel">
+        <div class="layout-note">Full-screen puzzle cockpit. Arena is the main object; result docks below.</div>
+        <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><path class="glow" d="M50 18 L24 35 L76 35 L50 72"/><path class="main" d="M50 18 L24 35 L76 35 L50 72"/><path class="ghost" d="M50 72 L74 62"/></svg>
+        <div class="card-node selected" data-order="1" style="--x:50%;--y:18%;--tilt:-5deg">+1</div>
+        <div class="card-node selected" data-order="2" style="--x:24%;--y:35%;--tilt:4deg">-5</div>
+        <div class="card-node selected" data-order="3" style="--x:76%;--y:35%;--tilt:7deg">×3</div>
+        <div class="card-node selected last" data-order="4" style="--x:50%;--y:72%;--tilt:5deg">-4</div>
+        <div class="card-node" style="--x:24%;--y:65%;--tilt:-7deg">÷2</div>
+        <div class="card-node" style="--x:74%;--y:65%;--tilt:-4deg">+8</div>
+      </div>
+      <div class="bottom-dock panel">
+        <div class="hud-strip">
+          <div class="hud-tile panel"><small>Dusk</small><strong style="color:var(--dusk)">0</strong></div>
+          <div class="hud-tile panel"><small>Now</small><strong>−12</strong></div>
+          <div class="hud-tile panel"><small>Dawn</small><strong style="color:var(--dawn)">29</strong></div>
+        </div>
+        <div class="expression">1 → -5 → ×3 → -4 <span style="color:var(--muted)">/ release to register</span></div>
+      </div>
+    </section>
+
+    <section class="screen dial" data-layout="dial" aria-label="Layout B Split Dial">
+      <div class="topbar">
+        <div class="brand"><div class="eyebrow">Gesture Thread · B</div><h1>Split Dial</h1></div>
+        <div class="timer">1:42</div>
+      </div>
+      <div class="dial-stage">
+        <div class="target-orbit panel"><div class="score"><span class="micro">live result</span><b>10</b><div class="pill-row"><span class="pill dusk">0 dusk</span><span class="pill dawn">29 dawn</span></div></div></div>
+        <div class="lane panel">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="glow" d="M22 18 C48 25 48 42 72 48 S62 73 28 78"/><path class="main" d="M22 18 C48 25 48 42 72 48 S62 73 28 78"/><path class="ghost" d="M28 78 C43 86 58 86 74 78"/></svg>
+          <div class="layout-note">Targets become a dial; cards travel through a center lane.</div>
+          <div class="card-node selected" data-order="1" style="--x:22%;--y:18%;--tilt:-8deg">+8</div>
+          <div class="card-node selected" data-order="2" style="--x:45%;--y:34%;--tilt:5deg">÷2</div>
+          <div class="card-node selected" data-order="3" style="--x:72%;--y:48%;--tilt:-4deg">+1</div>
+          <div class="card-node selected last" data-order="4" style="--x:58%;--y:68%;--tilt:7deg">×3</div>
+          <div class="card-node" style="--x:28%;--y:78%;--tilt:4deg">-5</div>
+          <div class="card-node" style="--x:78%;--y:80%;--tilt:-5deg">-4</div>
+        </div>
+        <div class="summary panel"><div class="expression">8 → ÷2 → +1 → ×3</div><div class="result-line"><span>final panel waits for release</span><strong>10</strong></div></div>
+      </div>
+    </section>
+
+    <section class="screen thumb" data-layout="thumb" aria-label="Layout C Thumb Reach">
+      <div class="topbar">
+        <div class="brand"><div class="eyebrow">Gesture Thread · C</div><h1>Thumb Reach</h1></div>
+        <div class="timer">1:42</div>
+      </div>
+      <div class="thumb-stage">
+        <div class="thumb-result panel">
+          <div class="pill-row"><span class="pill dusk">Dusk 0</span><span class="pill">4 / 6 linked</span><span class="pill dawn">Dawn 29</span></div>
+          <div class="big"><div><span class="micro">current thread</span><h2>low-thumb board</h2></div><strong>29</strong></div>
+          <div class="expression">-5 → +1 → ÷2 → +8 → ×3 → -4</div>
+        </div>
+        <div class="thumb-pad panel">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="glow" d="M18 70 L34 52 L50 67 L66 49 L83 66"/><path class="main" d="M18 70 L34 52 L50 67 L66 49 L83 66"/><path class="ghost" d="M83 66 L69 82"/></svg>
+          <div class="layout-note">Cards live in the lower thumb arc; top is readable result/context.</div>
+          <div class="card-node selected" data-order="1" style="--x:18%;--y:70%;--tilt:5deg">-5</div>
+          <div class="card-node selected" data-order="2" style="--x:34%;--y:52%;--tilt:-5deg">+1</div>
+          <div class="card-node selected" data-order="3" style="--x:50%;--y:67%;--tilt:6deg">÷2</div>
+          <div class="card-node selected" data-order="4" style="--x:66%;--y:49%;--tilt:-7deg">+8</div>
+          <div class="card-node selected last" data-order="5" style="--x:83%;--y:66%;--tilt:4deg">×3</div>
+          <div class="card-node" style="--x:69%;--y:83%;--tilt:-5deg">-4</div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="floating-menu" aria-label="Layout switcher">
+      <button class="menu-btn active" data-target="cockpit" type="button">Cockpit</button>
+      <button class="menu-btn" data-target="dial" type="button">Dial</button>
+      <button class="menu-btn" data-target="thumb" type="button">Thumb</button>
+    </nav>
+  </main>
+  </div>
+
+  <script>
+    const screens = [...document.querySelectorAll('.screen')];
+    const buttons = [...document.querySelectorAll('.menu-btn')];
+
+    function syncViewportHeight() {
+      const vv = window.visualViewport;
+      const height = vv ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`);
+    }
+    syncViewportHeight();
+    window.visualViewport?.addEventListener('resize', syncViewportHeight);
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 80));
+    function showLayout(name) {
+      screens.forEach(screen => screen.classList.toggle('active', screen.dataset.layout === name));
+      buttons.forEach(button => button.classList.toggle('active', button.dataset.target === name));
+      document.documentElement.dataset.layout = name;
+    }
+    buttons.forEach(button => button.addEventListener('click', () => showLayout(button.dataset.target)));
+    window.__gestureThreadLayouts = { showLayout, syncViewportHeight, screens: screens.map(s => s.dataset.layout) };
+  </script>
+</body>
+</html>
