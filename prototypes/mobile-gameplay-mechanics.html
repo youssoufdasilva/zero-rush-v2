@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Zero Rush — Mobile Gameplay Mechanics Prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --surface: #111c33;
+      --surface-2: #1e293b;
+      --surface-3: #26364f;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, .24);
+      --dusk: #38bdf8;
+      --dawn: #fbbf24;
+      --good: #34d399;
+      --bad: #fb7185;
+      --card: #f8fafc;
+      --card-text: #0f172a;
+      --shadow: 0 18px 60px rgba(0,0,0,.35);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      font-family: ui-rounded, "SF Pro Rounded", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(56,189,248,.18), transparent 32rem),
+        radial-gradient(circle at top right, rgba(251,191,36,.14), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: min(100%, 480px);
+      min-height: 100svh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 12px;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+    }
+
+    header {
+      display: grid;
+      gap: 8px;
+      padding: 4px 2px 0;
+    }
+
+    .eyebrow {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 8vw, 34px);
+      line-height: .95;
+      letter-spacing: -.04em;
+    }
+
+    .goal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .target {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, .72);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    }
+
+    .target strong { display: block; font-size: 12px; color: var(--muted); }
+    .target .value { font-size: 32px; font-weight: 950; letter-spacing: -.05em; }
+    .target.dusk .value { color: var(--dusk); }
+    .target.dawn .value { color: var(--dawn); }
+    .target.found { border-color: rgba(52,211,153,.8); }
+    .target.found::after {
+      content: "found";
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      font-size: 11px;
+      color: #052e2b;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--good);
+    }
+
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, .72);
+      position: sticky;
+      top: env(safe-area-inset-top);
+      z-index: 10;
+      backdrop-filter: blur(14px);
+    }
+
+    .mode-btn, button {
+      border: 0;
+      color: var(--text);
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .mode-btn {
+      min-height: 42px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(56,189,248,.22), rgba(251,191,36,.18));
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+
+    main {
+      display: grid;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: rgba(17, 28, 51, .82);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px 8px;
+    }
+
+    .panel-title { font-size: 13px; font-weight: 950; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.25; }
+
+    .board {
+      padding: 8px 10px 12px;
+      display: grid;
+      gap: 9px;
+    }
+
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .slot {
+      min-height: 74px;
+      border-radius: 18px;
+      border: 1.5px dashed rgba(148,163,184,.36);
+      background: rgba(15,23,42,.55);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      position: relative;
+      font-weight: 900;
+      isolation: isolate;
+    }
+
+    .slot:first-child::before {
+      content: "operator ignored";
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 9px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: #0f172a;
+      background: var(--dusk);
+      border-radius: 999px;
+      padding: 2px 6px;
+      z-index: 3;
+    }
+
+    .slot.drop-ready, .insert-dot.drop-ready { border-color: var(--dawn); background: rgba(251,191,36,.16); }
+    .slot.selected { outline: 3px solid rgba(251,191,36,.75); outline-offset: 2px; }
+
+    .card {
+      width: 100%;
+      min-height: 66px;
+      border-radius: 17px;
+      background: linear-gradient(180deg, #fff, #dbeafe);
+      color: var(--card-text);
+      display: grid;
+      place-items: center;
+      font-size: clamp(24px, 9vw, 36px);
+      font-weight: 1000;
+      letter-spacing: -.05em;
+      box-shadow: 0 12px 28px rgba(0,0,0,.24), inset 0 -2px 0 rgba(15,23,42,.12);
+      border: 1px solid rgba(255,255,255,.72);
+      user-select: none;
+      touch-action: none;
+      position: relative;
+    }
+
+    .card small {
+      position: absolute;
+      top: 5px;
+      right: 7px;
+      font-size: 9px;
+      color: rgba(15,23,42,.45);
+      letter-spacing: .04em;
+    }
+
+    .card.selected { outline: 4px solid rgba(251,191,36,.78); outline-offset: 3px; transform: translateY(-2px); }
+    .card.ghost { opacity: .32; filter: grayscale(1); }
+    .card.flicking { transition: transform .18s ease, opacity .18s ease; transform: translateY(-42px) scale(.96); opacity: .1; }
+
+    .hand {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 0 10px 12px;
+    }
+
+    .insert-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 2px 0 4px;
+      overflow-x: auto;
+    }
+
+    .insert-dot {
+      flex: 0 0 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(148,163,184,.48);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-weight: 950;
+      background: rgba(15,23,42,.52);
+    }
+
+    .insert-dot.active {
+      border-style: solid;
+      border-color: var(--dawn);
+      color: var(--dawn);
+      background: rgba(251,191,36,.13);
+    }
+
+    .result-card {
+      padding: 12px 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .result-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .result-value { font-size: 38px; font-weight: 1000; letter-spacing: -.06em; }
+    .result-value.invalid { color: var(--bad); font-size: 28px; }
+    .calc {
+      min-height: 38px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .toast {
+      min-height: 34px;
+      border-radius: 14px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 850;
+      color: var(--muted);
+      background: rgba(15,23,42,.5);
+      border: 1px solid var(--line);
+    }
+
+    .toast.good { color: #052e2b; background: var(--good); border-color: transparent; }
+    .toast.warn { color: #431407; background: var(--dawn); border-color: transparent; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action {
+      min-height: 48px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-weight: 950;
+    }
+    .action.primary { background: linear-gradient(135deg, var(--dusk), var(--dawn)); color: #0f172a; border: 0; }
+
+    details {
+      border-top: 1px solid var(--line);
+      padding: 10px 14px 12px;
+    }
+    summary { color: var(--muted); font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(15,23,42,.72);
+      color: #cbd5e1;
+      font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-x: auto;
+    }
+
+    .microcopy { padding: 0 14px 12px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+    @media (max-height: 740px) {
+      .app { gap: 8px; }
+      .target .value { font-size: 26px; }
+      .slot { min-height: 64px; }
+      .card { min-height: 58px; font-size: 25px; }
+      .result-value { font-size: 30px; }
+      .calc { min-height: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="eyebrow">Throwaway prototype · HTML only · mobile first</div>
+      <h1>Zero Rush mechanic lab</h1>
+      <div class="goal" aria-label="Targets">
+        <div class="target dusk" id="duskTarget"><strong>🔵 Dusk / lowest</strong><span class="value">0</span></div>
+        <div class="target dawn" id="dawnTarget"><strong>🟡 Dawn / highest</strong><span class="value">29</span></div>
+      </div>
+    </header>
+
+    <nav class="mode-switcher" aria-label="Prototype mode">
+      <button class="mode-btn active" data-mode="tap">Tap slots</button>
+      <button class="mode-btn" data-mode="select">Tap insert</button>
+      <button class="mode-btn" data-mode="flick">Flick up</button>
+    </nav>
+
+    <main>
+      <section class="panel" aria-label="Game board">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" id="modeTitle">Tap-to-place slots</div>
+            <div class="hint" id="modeHint">Tap a card to fill the next open slot. Tap a placed card to send it back.</div>
+          </div>
+        </div>
+        <div class="board">
+          <div class="slots" id="slots" aria-label="Arrangement slots"></div>
+          <div class="insert-row" id="insertRow" aria-label="Insertion points" hidden></div>
+        </div>
+        <div class="microcopy" id="modeCopy">Question: is the fastest mobile path simply “tap, tap, tap” with no drag target?</div>
+      </section>
+
+      <section class="panel result-card" aria-label="Current result">
+        <div class="result-line">
+          <div>
+            <div class="panel-title">Current result</div>
+            <div class="calc" id="calc">Place cards to build an expression.</div>
+          </div>
+          <div class="result-value" id="resultValue">—</div>
+        </div>
+        <div class="toast" id="toast">Try to find both targets. First card’s operator is ignored.</div>
+        <div class="controls">
+          <button class="action" id="undoBtn">Undo</button>
+          <button class="action" id="clearBtn">Clear</button>
+          <button class="action primary" id="bestBtn">Show one</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Hand">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Hand</div>
+            <div class="hint">Fixed Medium puzzle: +1, −5, ×3, ÷2, +8, −4</div>
+          </div>
+        </div>
+        <div class="hand" id="hand"></div>
+        <details>
+          <summary>Visible prototype state</summary>
+          <pre id="stateDump"></pre>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const CARDS = [
+      { id: 'p1', op: '+', value: 1 },
+      { id: 'm5', op: '-', value: 5 },
+      { id: 'x3', op: '*', value: 3 },
+      { id: 'd2', op: '÷', value: 2 },
+      { id: 'p8', op: '+', value: 8 },
+      { id: 'm4', op: '-', value: 4 },
+    ];
+
+    const TARGETS = {
+      dusk: { value: 0, arrangement: ['p1', 'm5', 'x3', 'm4', 'd2', 'p8'] },
+      dawn: { value: 29, arrangement: ['m5', 'p1', 'd2', 'p8', 'x3', 'm4'] },
+    };
+
+    const MODE = {
+      tap: {
+        title: 'Tap-to-place slots',
+        hint: 'Tap a card to fill the next open slot. Tap a placed card to send it back.',
+        copy: 'Question: is the fastest mobile path simply “tap, tap, tap” with no drag target?'
+      },
+      select: {
+        title: 'Tap-select insertion',
+        hint: 'Tap any card to select it, then tap an insertion dot to place or reorder it.',
+        copy: 'Question: does explicit insertion reduce mistakes enough to justify one extra tap?'
+      },
+      flick: {
+        title: 'Flick-up-to-next-slot',
+        hint: 'Flick a hand card upward to send it to the next open slot. Tap works as fallback.',
+        copy: 'Question: is a quick upward gesture faster and more playful than aiming at slots?'
+      }
+    };
+
+    const state = {
+      mode: 'tap',
+      hand: CARDS.map(c => c.id),
+      slots: Array(CARDS.length).fill(null),
+      selectedId: null,
+      history: [],
+      found: { dusk: false, dawn: false },
+      toast: 'Try to find both targets. First card’s operator is ignored.'
+    };
+
+    const el = {
+      slots: document.getElementById('slots'),
+      hand: document.getElementById('hand'),
+      insertRow: document.getElementById('insertRow'),
+      resultValue: document.getElementById('resultValue'),
+      calc: document.getElementById('calc'),
+      toast: document.getElementById('toast'),
+      stateDump: document.getElementById('stateDump'),
+      modeTitle: document.getElementById('modeTitle'),
+      modeHint: document.getElementById('modeHint'),
+      modeCopy: document.getElementById('modeCopy'),
+      duskTarget: document.getElementById('duskTarget'),
+      dawnTarget: document.getElementById('dawnTarget'),
+    };
+
+    const cardById = id => CARDS.find(c => c.id === id);
+    const fmtOp = op => op === '*' ? '×' : op === '-' ? '−' : op;
+    const cardText = (card, isFirst = false) => isFirst ? String(card.value) : `${fmtOp(card.op)}${card.value}`;
+    const firstOpenSlot = () => state.slots.findIndex(id => id === null);
+
+    function snapshot() {
+      state.history.push({ hand: [...state.hand], slots: [...state.slots], selectedId: state.selectedId, found: { ...state.found }, toast: state.toast });
+      if (state.history.length > 25) state.history.shift();
+    }
+
+    function restore(snap) {
+      state.hand = [...snap.hand];
+      state.slots = [...snap.slots];
+      state.selectedId = snap.selectedId;
+      state.found = { ...snap.found };
+      state.toast = snap.toast;
+      render();
+    }
+
+    function removeId(id) {
+      state.hand = state.hand.filter(x => x !== id);
+      state.slots = state.slots.map(x => x === id ? null : x);
+    }
+
+    function compactSlots() {
+      const ids = state.slots.filter(Boolean);
+      while (ids.length < CARDS.length) ids.push(null);
+      state.slots = ids;
+    }
+
+    function placeNext(id) {
+      const idx = firstOpenSlot();
+      if (idx < 0) return setToast('Board full. Tap a placed card or Clear.', 'warn');
+      snapshot();
+      removeId(id);
+      state.slots[idx] = id;
+      state.selectedId = null;
+      setToast(`Placed ${cardText(cardById(id), idx === 0)} in slot ${idx + 1}.`);
+      render();
+    }
+
+    function returnToHand(id) {
+      snapshot();
+      removeId(id);
+      state.hand.push(id);
+      compactSlots();
+      state.selectedId = null;
+      setToast(`Returned ${cardText(cardById(id))} to hand.`);
+      render();
+    }
+
+    function insertAt(index, id) {
+      if (!id) return;
+      snapshot();
+      removeId(id);
+      const arranged = state.slots.filter(Boolean);
+      arranged.splice(index, 0, id);
+      state.slots = arranged.slice(0, CARDS.length);
+      while (state.slots.length < CARDS.length) state.slots.push(null);
+      state.selectedId = null;
+      setToast(`Inserted ${cardText(cardById(id), index === 0)} at position ${index + 1}.`);
+      render();
+    }
+
+    function setToast(message, kind = '') {
+      state.toast = message;
+      el.toast.className = `toast ${kind}`.trim();
+    }
+
+    function evaluate(ids) {
+      const cards = ids.map(cardById);
+      if (!cards.length) return { raw: null, valid: false, steps: '' };
+      let result = cards[0].value;
+      const steps = [String(cards[0].value)];
+      let float = false;
+      for (let i = 1; i < cards.length; i++) {
+        const c = cards[i];
+        if (c.op === '+') result += c.value;
+        if (c.op === '-') result -= c.value;
+        if (c.op === '*') result *= c.value;
+        if (c.op === '÷') result /= c.value;
+        if (!Number.isInteger(result)) float = true;
+        const shown = Math.round((result + Number.EPSILON) * 100) / 100;
+        steps.push(`${fmtOp(c.op)}${c.value}`, '= ' + shown);
+      }
+      const rounded = Math.round((result + Number.EPSILON) * 100) / 100;
+      return { raw: rounded, valid: rounded >= 0 && Number.isInteger(rounded), float, steps: steps.join(' → ') };
+    }
+
+    function checkTargets() {
+      const ids = state.slots.filter(Boolean);
+      if (ids.length !== CARDS.length) return;
+      const res = evaluate(ids);
+      if (res.valid && res.raw === TARGETS.dusk.value) {
+        state.found.dusk = true;
+        setToast('Dusk found — lowest possible result!', 'good');
+      }
+      if (res.valid && res.raw === TARGETS.dawn.value) {
+        state.found.dawn = true;
+        setToast('Dawn found — highest possible result!', 'good');
+      }
+      if (state.found.dusk && state.found.dawn) setToast('Both targets found. This mechanic supports full playthrough.', 'good');
+    }
+
+    function cardButton(id, zone, index) {
+      const c = cardById(id);
+      const btn = document.createElement('button');
+      btn.className = 'card' + (state.selectedId === id ? ' selected' : '');
+      btn.type = 'button';
+      btn.dataset.id = id;
+      btn.dataset.zone = zone;
+      btn.innerHTML = `${cardText(c, zone === 'slot' && index === 0)}<small>${zone === 'slot' && index === 0 ? '1st' : fmtOp(c.op)}</small>`;
+      btn.addEventListener('click', () => onCardClick(id, zone));
+      if (zone === 'hand') attachFlick(btn, id);
+      return btn;
+    }
+
+    function onCardClick(id, zone) {
+      if (state.mode === 'tap') {
+        zone === 'hand' ? placeNext(id) : returnToHand(id);
+        return;
+      }
+      if (state.mode === 'select') {
+        state.selectedId = state.selectedId === id ? null : id;
+        setToast(state.selectedId ? `Selected ${cardText(cardById(id))}. Tap a dot to place it.` : 'Selection cleared.');
+        render();
+        return;
+      }
+      if (state.mode === 'flick') {
+        zone === 'hand' ? placeNext(id) : returnToHand(id);
+      }
+    }
+
+    function attachFlick(node, id) {
+      let startY = 0, startX = 0, startT = 0;
+      node.addEventListener('touchstart', e => {
+        const t = e.changedTouches[0]; startY = t.clientY; startX = t.clientX; startT = Date.now();
+      }, { passive: true });
+      node.addEventListener('touchend', e => {
+        if (state.mode !== 'flick') return;
+        const t = e.changedTouches[0];
+        const dy = t.clientY - startY;
+        const dx = Math.abs(t.clientX - startX);
+        const dt = Date.now() - startT;
+        if (dy < -34 && dx < 70 && dt < 650) {
+          e.preventDefault();
+          node.classList.add('flicking');
+          setTimeout(() => placeNext(id), 95);
+        }
+      }, { passive: false });
+    }
+
+    function renderSlots() {
+      el.slots.innerHTML = '';
+      state.slots.forEach((id, index) => {
+        const slot = document.createElement('button');
+        slot.className = 'slot' + (state.mode === 'tap' && !id ? ' drop-ready' : '');
+        slot.type = 'button';
+        slot.ariaLabel = `Slot ${index + 1}`;
+        if (id) slot.appendChild(cardButton(id, 'slot', index));
+        else slot.textContent = index + 1;
+        slot.addEventListener('click', e => {
+          if (e.target !== slot) return;
+          if (state.mode === 'tap' && state.selectedId) insertAt(index, state.selectedId);
+        });
+        el.slots.appendChild(slot);
+      });
+    }
+
+    function renderInsertDots() {
+      const show = state.mode === 'select';
+      el.insertRow.hidden = !show;
+      el.insertRow.innerHTML = '';
+      if (!show) return;
+      const arrangedCount = state.slots.filter(Boolean).length;
+      for (let i = 0; i <= arrangedCount; i++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'insert-dot' + (state.selectedId ? ' active' : '');
+        dot.textContent = i === 0 ? '↤' : i === arrangedCount ? '↦' : '+';
+        dot.ariaLabel = `Insert at position ${i + 1}`;
+        dot.addEventListener('click', () => state.selectedId ? insertAt(i, state.selectedId) : setToast('Select a card first.', 'warn'));
+        el.insertRow.appendChild(dot);
+      }
+    }
+
+    function renderHand() {
+      el.hand.innerHTML = '';
+      state.hand.forEach((id, index) => el.hand.appendChild(cardButton(id, 'hand', index)));
+    }
+
+    function renderResult() {
+      const ids = state.slots.filter(Boolean);
+      const res = evaluate(ids);
+      checkTargets();
+      if (!ids.length) {
+        el.resultValue.textContent = '—';
+        el.resultValue.className = 'result-value';
+        el.calc.textContent = 'Place cards to build an expression.';
+      } else {
+        el.resultValue.textContent = res.valid ? res.raw : 'invalid';
+        el.resultValue.className = 'result-value' + (res.valid ? '' : ' invalid');
+        el.calc.textContent = res.steps + (res.float ? ' · decimal step' : '');
+      }
+      el.toast.textContent = state.toast;
+      el.duskTarget.classList.toggle('found', state.found.dusk);
+      el.dawnTarget.classList.toggle('found', state.found.dawn);
+    }
+
+    function renderMode() {
+      const m = MODE[state.mode];
+      document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === state.mode));
+      el.modeTitle.textContent = m.title;
+      el.modeHint.textContent = m.hint;
+      el.modeCopy.textContent = m.copy;
+    }
+
+    function renderState() {
+      const ids = state.slots.filter(Boolean);
+      const res = evaluate(ids);
+      el.stateDump.textContent = JSON.stringify({
+        mode: state.mode,
+        optimizingFor: 'fastest one-handed play with least friction',
+        layoutBias: 'ambidextrous / centered',
+        hand: state.hand.map(id => cardText(cardById(id))),
+        arrangement: ids.map((id, i) => cardText(cardById(id), i === 0)),
+        result: res.raw,
+        validPositiveWhole: res.valid,
+        found: state.found,
+        targets: TARGETS
+      }, null, 2);
+    }
+
+    function render() {
+      renderMode();
+      renderSlots();
+      renderInsertDots();
+      renderHand();
+      renderResult();
+      renderState();
+    }
+
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      state.selectedId = null;
+      setToast(MODE[state.mode].hint);
+      render();
+    }));
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      const snap = state.history.pop();
+      if (!snap) return setToast('Nothing to undo.', 'warn');
+      restore(snap);
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      snapshot();
+      state.hand = CARDS.map(c => c.id);
+      state.slots = Array(CARDS.length).fill(null);
+      state.selectedId = null;
+      setToast('Board cleared.');
+      render();
+    });
+
+    document.getElementById('bestBtn').addEventListener('click', () => {
+      snapshot();
+      const next = state.found.dusk ? TARGETS.dawn.arrangement : TARGETS.dusk.arrangement;
+      state.slots = [...next];
+      state.hand = [];
+      state.selectedId = null;
+      setToast(state.found.dusk ? 'Loaded one Dawn arrangement.' : 'Loaded one Dusk arrangement.', 'good');
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
